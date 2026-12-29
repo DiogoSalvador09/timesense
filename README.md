@@ -3,11 +3,11 @@
 Gives Claude Code a sense of time between messages: when you sent yours, and how long after its last answer.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/dots-dark.gif">
-  <img src="assets/dots-light.gif" width="850" alt="A row of dots grows from left to right while an answer is read, ripples once when full, then shrinks when the reply is sent.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hourglass-dark.gif">
+  <img src="assets/hourglass-light.gif" width="180" alt="A small hourglass made of dots. Sand falls while an answer is read, then the glass turns over when the reply is sent.">
 </picture>
 
-<sub>The dots for a 30-word answer, at real speed.</sub>
+<sub>Close up. In the terminal it is about six characters wide and four lines tall.</sub>
 
 ## The thesis
 
@@ -54,9 +54,11 @@ Two other uses look promising but are untested here: knowing that a message was 
 
 Messages sent while Claude is still working, and answers you interrupted, are labelled as such.
 
-## The dots
+## The hourglass
 
-Above the prompt, halftone dots grow from left to right at 240 words a minute. They ripple once when a typical reader would be done, and shrink away when you reply. Answers under 30 words show no dots. If you have reduced motion turned on, the ripple and wave are left out.
+A small hourglass made of braille dots sits in the corner above the prompt. Sand falls at a reading pace of 240 words a minute, and the last grain lands when a typical reader would be done. When you reply, the glass turns over, ready for the next answer.
+
+It floats, so it takes no lines of its own, and it never draws over text. It needs the fullscreen terminal layout or the desktop app. With reduced motion on, it does not turn and the sand drops once a second.
 
 ## Install
 
@@ -108,7 +110,8 @@ claude plugin test .
 | --- | --- |
 | `hooks/register.tsx` | Records answers, adds the timing line and the rules |
 | `hooks/timing.ts` | Durations, word counts and the text Claude reads |
-| `hooks/bar.tsx` | The dots |
+| `hooks/glass.ts` | The shape of the glass and its sand |
+| `hooks/hourglass.tsx` | The animation |
 
 ## Licence
 

@@ -2,10 +2,10 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Last } from '../types'
+import { COLUMNS, LINES } from './glass'
 import { countWords, note, readingMs, RULES } from './timing'
 
 const last = atom({ plugin: 'timesense', key: 'last' } as const, null)
-const MIN_WORDS = 30
 
 export const register: Register = on => {
   let shownAt: number | undefined
@@ -86,25 +86,30 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     const one = await read($, last)
-    const isQuiet =
-      e.props.hasSurvey || one === null || one.isAborted || one.words < MIN_WORDS
-    if (isQuiet || (e.surface !== 'terminal' && e.surface !== 'desktop')) {
-      return next(e)
-    }
+    const isRoomy =
+      e.props.floatRows >= LINES && e.props.floatColumns >= COLUMNS
+    const hasClient = e.surface === 'terminal' || e.surface === 'desktop'
+    if (one === null || !isRoomy || !hasClient) return next(e)
 
     const { Box, Client } = $.ui.resolve(e)
     const props = {
       endedAt: one.endedAt,
       sentAt: one.sentAt,
       goalMs: readingMs(one.words),
-      dots: Math.max(6, Math.min(24, Math.floor((e.props.bodyColumns - 22) / 2))),
+      isAborted: one.isAborted,
     }
 
     return (
-      <Box mono>
-        <Client key="bar" module="./bar.tsx" props={props} height={3} />
+      <Box position="absolute" anchor="above" right={0}>
+        <Client
+          key="glass"
+          module="./hourglass.tsx"
+          props={props}
+          width={COLUMNS}
+          height={LINES}
+        />
       </Box>
     )
   })

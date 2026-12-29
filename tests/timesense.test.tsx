@@ -42,53 +42,55 @@ test('a reply carries the gap; the next without an answer does not', async ($, o
   expect(seen[4]?.[0]).toMatch(/Sent [\d-]+ [\d:]+\.$/)
 })
 
-const mountBar = ($: any, last: object) => {
-  return $.ui.mount({
-    plugin: 'timesense', component: 'AbovePrompt', surface: 'terminal',
-    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10,
-      bodyColumns: 100, scroll: { offset: 0, bodyRows: 9 }, view: {} },
+const mountGlass = ($: any, floatRows = 20) =>
+  $.ui.mount({
+    plugin: 'timesense', component: 'BesidePrompt', surface: 'terminal',
+    props: { maxColumns: 20, floatRows, floatColumns: 100, isWorking: false, view: {} },
   })
-}
-
-test('time on screen is counted when known', () => {
-  const last = { endedAt: 20_000, shownAt: 5000, words: 300, isAborted: false, sentAt: null }
-  expect(note(26_000, last, false)).toContain(
-    '6s after your 300-word answer finished and 21s after it began to appear.',
+const lines = async (ui: any): Promise<string[]> =>
+  (await ui.drawn({ in: 'glass' })).children.map((row: any) =>
+    [row.children].flat(2).join(''),
   )
-})
 
-test('the bar draws in each phase', async ($, on) => {
+test('sand falls, the glass turns on reply, then it is full again', async ($, on) => {
   const at = Date.now()
   let value: object = {}
   on('state.get', () => ({ value: { value, version: 1 } }) as any)
-  for (const [ago, sent, words] of [
-    [500, null, /1s \/ 1m 53s/],
-    [20_000, null, /20s \/ 1m 53s/],
-    [80_000, null, /1m 20s \/ 1m 53s/],
-    [112_700, null, /1m 53s read/],
-    [113_000, null, /1m 53s read/],
-    [113_350, null, /1m 53s read/],
-    [999_000, null, /1m 53s read/],
-    [80_000, at - 100, /replied in 1m 20s/],
-    [80_000, at - 300, /replied in 1m 20s/],
-    [60_000, at - 5000, /replied in 55s/],
-  ] as const) {
-    value = { endedAt: at - ago, words: 450, isAborted: false, sentAt: sent }
-    const ui = await mountBar($, value)
-    const label = await ui.find({ type: 'Text', text: words, in: 'bar' })
-    expect(label === undefined).toBe(false)
-    await ui.advance(5000)
+  const look = async (ago: number, sentAt: number | null, more = {}) => {
+    value = { endedAt: at - ago, words: 450, isAborted: false, sentAt, ...more }
+    const ui = await mountGlass($)
+    const drawn = await lines(ui)
+    await ui.advance(3000)
     await ui.unmount()
+    expect(drawn.length).toBe(4)
+    return drawn.join('\n')
   }
+  const full = await look(0, null, { isAborted: true })
+  const done = await look(999_000, null)
+  expect(done === full).toBe(false)
+  expect(await look(300_000, at - 450)).not.toBe(done)
+  expect(await look(300_000, at - 5000)).toBe(full)
+  expect(await look(60_000, at - 5000)).toBe(full)
 })
 
-test('short and interrupted answers get no bar', async ($, on) => {
-  let value: object = {}
+test('text beneath is never covered', async ($, on) => {
+  const value = { endedAt: 0, words: 450, isAborted: false, sentAt: null }
   on('state.get', () => ({ value: { value, version: 1 } }) as any)
-  for (const change of [{ words: 5 }, { isAborted: true }]) {
-    value = { endedAt: Date.now(), words: 450, isAborted: false, sentAt: null, ...change }
-    const ui = await mountBar($, value)
-    expect((await ui.find({ type: 'Client' })) === undefined).toBe(true)
-    await ui.unmount()
-  }
+  const ui = await mountGlass($)
+  await ui.resize({ columns: 8, rows: 4, in: 'glass' })
+  await ui.setBeneath(
+    [{ x: 0, y: 0, columns: 8, rows: 1, kind: 'conversation' }], { in: 'glass' })
+  await ui.advance(100)
+  const drawn = await lines(ui)
+  expect(drawn[0]?.trim()).toBe('')
+  expect(drawn[3]?.trim() === '').toBe(false)
+  await ui.unmount()
+})
+
+test('no glass without room for it', async ($, on) => {
+  const value = { endedAt: 0, words: 450, isAborted: false, sentAt: null }
+  on('state.get', () => ({ value: { value, version: 1 } }) as any)
+  const ui = await mountGlass($, 2)
+  expect((await ui.find({ type: 'Client' })) === undefined).toBe(true)
+  await ui.unmount()
 })
