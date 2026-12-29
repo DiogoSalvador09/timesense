@@ -4,6 +4,8 @@ export type Last = {
   /** When its text began to appear; absent if unknown. */
   shownAt?: number
   words: number
+  /** How long the turn took: finds its line in the transcript. */
+  durationMs?: number
   isAborted: boolean
   sentAt: number | null
 }

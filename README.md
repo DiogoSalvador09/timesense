@@ -7,7 +7,7 @@ Gives Claude Code a sense of time between messages: when you sent yours, and how
   <img src="assets/infinity-light.gif" width="330" alt="An infinity sign made of dots. A streak runs around it while an answer is read, the sign closes when there was time to read it, and it wipes away on reply.">
 </picture>
 
-<sub>Close up, with the reading time shortened. In the terminal it is five characters wide and one line tall.</sub>
+<sub>Close up, with the reading time shortened. In the terminal it is four characters wide and one line tall.</sub>
 
 ## The thesis
 
@@ -56,13 +56,17 @@ Messages sent while Claude is still working, and answers you interrupted, are la
 
 ## The loop
 
-A small infinity sign made of braille dots floats at the right, just above the prompt, with a small counter beside it.
+A small infinity sign and a counter join the line that Claude Code draws when a turn ends:
+
+```
+✻ Cogitated for 17s · done 9:35 · ⢔⡢⣒⠄ 0:42
+```
 
 - **While you read:** a streak runs around it.
 - **When there was time to read the answer,** at 240 words a minute: the streak closes into the full sign and holds still.
 - **When you reply:** it wipes away, and the counter stops at your reply time.
 
-It is one line tall because terminals leave a gap between lines that would cut a taller drawing in two. It takes no line of its own and never draws over text. It needs the fullscreen terminal layout or the desktop app. With reduced motion on, the streak does not run.
+Only the newest line has it. It is one line tall because terminals leave a gap between lines that would cut a taller drawing in two. It draws in the terminal only. With reduced motion on, the streak does not run.
 
 ## Install
 

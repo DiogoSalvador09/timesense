@@ -53,57 +53,67 @@ test('time on screen is given only when believable', () => {
 
 const flat = (node: any): string =>
   typeof node === 'string' ? node : [node.children ?? []].flat(9).map(flat).join('')
-const mountLoop = ($: any) =>
-  $.ui.mount({
-    plugin: 'timesense', component: 'BesidePrompt', surface: 'terminal',
-    props: { maxColumns: 20, floatRows: 9, floatColumns: 90, isWorking: false, view: {} },
-  })
+const CLOSED = '⢔⡢⣒⠄'
+const LINE = { word: 'Cogitated', durationMs: 17_300 }
+const mountLoop = ($: any, props: object = LINE) =>
+  $.ui.mount({ plugin: 'timesense', component: 'TurnDuration', surface: 'terminal', props })
+const hold = (on: any) => {
+  const held: { value: object } = { value: {} }
+  on('state.get', () => ({ value: { value: held.value, version: 1 } }))
+  return (ago: number, sentAt: number | null, more = {}) => {
+    held.value = {
+      endedAt: Date.now() - ago, words: 450, durationMs: 17_000,
+      isAborted: false, sentAt, ...more,
+    }
+  }
+}
 
 test('the loop runs, closes when there was time, and clears on reply', async ($, on) => {
-  const at = Date.now()
-  let value: object = {}
-  on('state.get', () => ({ value: { value, version: 1 } }) as any)
-  const look = async (ago: number, sentAt: number | null, more = {}) => {
-    value = { endedAt: at - ago, words: 450, isAborted: false, sentAt, ...more }
+  const set = hold(on)
+  const look = async () => {
     const ui = await mountLoop($)
-    if ((await ui.find({ type: 'Client' })) === undefined) return 'none'
     const drawn = flat(await ui.drawn({ in: 'loop' }))
     await ui.advance(3000)
     await ui.unmount()
     return drawn
   }
-  expect(await look(150_000, null)).toBe('    2:30 ⢎⣉⠶⣉⡱')
-  const running = await look(20_000, null)
-  expect(running).toContain('0:20 ')
-  expect(running.length).toBe(14)
-  expect(running.includes('⢎⣉⠶⣉⡱')).toBe(false)
-  expect(await look(65_000, at - 5000)).toBe('    1:00      ')
-  expect(await look(5000, null, { isAborted: true })).toBe('none')
+  set(150_000, null)
+  expect(await look()).toBe(` · ${CLOSED} 2:30`)
+  set(20_000, null)
+  const running = await look()
+  expect(running).toContain(' 0:20')
+  expect(running.includes(CLOSED)).toBe(false)
+  set(65_000, Date.now() - 5000)
+  expect(await look()).toBe(' · 1:00')
 })
 
-test('text beneath is never covered', async ($, on) => {
-  const value = { endedAt: Date.now() - 150_000, words: 450, isAborted: false, sentAt: null }
-  on('state.get', () => ({ value: { value, version: 1 } }) as any)
-  const ui = await mountLoop($)
-  await ui.resize({ columns: 14, rows: 1, in: 'loop' })
-  await ui.setBeneath(
-    [{ x: 0, y: 0, columns: 6, rows: 1, kind: 'conversation' }], { in: 'loop' })
-  await ui.advance(100)
-  expect(flat(await ui.drawn({ in: 'loop' }))).toBe(' ')
-  await ui.unmount()
+test('only the newest finished turn gets the loop', async ($, on) => {
+  const set = hold(on)
+  const has = async (props: object) => {
+    const ui = await mountLoop($, props)
+    const found = (await ui.find({ type: 'Client' })) !== undefined
+    await ui.unmount()
+    return found
+  }
+  set(5000, null)
+  expect(await has(LINE)).toBe(true)
+  expect(await has({ ...LINE, durationMs: 48_000 })).toBe(false)
+  expect(await has({ ...LINE, isExpanded: true })).toBe(false)
+  set(5000, null, { isAborted: true })
+  expect(await has(LINE)).toBe(false)
+  set(5000, null, { durationMs: undefined })
+  expect(await has(LINE)).toBe(false)
 })
 
 test('it keeps running while the window is not focused', async ($, on) => {
   const at = Date.now()
-  const value = { endedAt: at - 20_000, words: 450, isAborted: false, sentAt: null }
-  on('state.get', () => ({ value: { value, version: 1 } }) as any)
+  hold(on)(20_000, null)
   const ui = await mountLoop($)
   await ui.setWindowFocused(false)
   const before = flat(await ui.drawn({ in: 'loop' }))
   while (Date.now() < at + 1200);
   await ui.advance(100)
-  const after = flat(await ui.drawn({ in: 'loop' }))
   expect(before).toContain('0:20')
-  expect(after).toContain('0:21')
+  expect(flat(await ui.drawn({ in: 'loop' }))).toContain('0:21')
   await ui.unmount()
 })

@@ -11,22 +11,22 @@ type State = { stop?: () => void; pace: number }
 
 // One line of braille, 2 by 4 dots to a character. One line only: terminals
 // leave a gap between lines that would cut the drawing in two.
-const COLUMNS = 5
-const LABEL = 8
-export const WIDTH = LABEL + 1 + COLUMNS
+const COLUMNS = 4
+const LEAD = ' · '
+export const WIDTH = LEAD.length + COLUMNS + 1 + 8
 const FRAME_MS = 50
-const DOTS_PER_SECOND = 15
-const STREAK = 11
+const DOTS_PER_SECOND = 11
+const STREAK = 7
 const CLOSE_MS = 700
 const WIPE_MS = 500
 
 type Dot = readonly [x: number, y: number]
 
-// The figure of eight in drawing order. Its corners are left out, so both
-// ends are round.
+// The figure of eight in drawing order, crossing at [3, 2]. It leaves the top
+// row empty, which sets it level with the text beside it.
 const PATH: readonly Dot[] = [
-  [4, 1], [3, 0], [2, 0], [1, 0], [0, 1], [0, 2], [1, 3], [2, 3], [3, 3], [4, 2],
-  [5, 1], [6, 0], [7, 0], [8, 0], [9, 1], [9, 2], [8, 3], [7, 3], [6, 3], [5, 2],
+  [3, 2], [2, 1], [1, 1], [0, 2], [1, 3], [2, 3],
+  [3, 2], [4, 1], [5, 1], [6, 2], [5, 3], [4, 3],
 ]
 const BITS = [
   [0x01, 0x08],
@@ -84,23 +84,11 @@ export default function Infinity(props: Props, surface: ClientSurface<State>) {
   const moved = Math.min(readFor, goalMs + CLOSE_MS) + Math.min(since, WIPE_MS)
   const head = isStill ? 0 : Math.floor((moved / 1000) * DOTS_PER_SECOND)
 
-  const time = clock(readFor).padStart(LABEL)
-  const used = LABEL - time.trim().length
-  // Conversation text always wins: where the two would meet, draw nothing.
-  const isBlocked = surface.beneath.some(
-    b =>
-      b.kind === 'conversation' &&
-      b.y < 1 &&
-      b.y + b.rows > 0 &&
-      b.x < WIDTH &&
-      b.x + b.columns > used,
-  )
-  if (isBlocked) return <Text> </Text>
-
   return (
-    <Box>
-      <Text dimColor>{time} </Text>
-      <Text>{draw(head, length)}</Text>
-    </Box>
+    <Text dimColor>
+      {LEAD}
+      {wiped === 1 ? '' : `${draw(head, length)} `}
+      {clock(readFor)}
+    </Text>
   )
 }

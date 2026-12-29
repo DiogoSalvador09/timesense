@@ -7,6 +7,9 @@ import { countWords, note, readingMs, RULES } from './timing'
 
 const last = atom({ plugin: 'timesense', key: 'last' } as const, null)
 
+// The line's own figure can differ a little from the turn's.
+const SAME_TURN_MS = 1000
+
 export const register: Register = on => {
   let shownAt: number | undefined
 
@@ -70,6 +73,7 @@ export const register: Register = on => {
       const done: Last = {
         endedAt: await $.clock.now(),
         words: countWords(e.answer),
+        durationMs: e.durationMs,
         isAborted: e.isAborted,
         sentAt: null,
         ...(shownAt === undefined ? {} : { shownAt }),
@@ -86,12 +90,16 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Floats at the right, just above the prompt: no line or width of its own.
-  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+  // Joins the line that closes the turn: "Cogitated for 17s · done 9:35".
+  on('ui.render', { component: 'TurnDuration' }, async ($, e, next) => {
     const one = await read($, last)
-    const hasClient = e.surface === 'terminal' || e.surface === 'desktop'
-    const isRoomy = e.props.floatRows >= 1 && e.props.floatColumns >= WIDTH
-    if (one === null || one.isAborted || !hasClient || !isRoomy) return next(e)
+    // Every past turn has such a line; only the newest one gets the loop.
+    const isNewest =
+      one?.durationMs !== undefined &&
+      Math.abs(one.durationMs - e.props.durationMs) < SAME_TURN_MS
+    const isPlain =
+      !isNewest || one.isAborted || e.props.isExpanded || e.props.waitingFor
+    if (isPlain || e.surface !== 'terminal') return next(e)
 
     const { Box, Client } = $.ui.resolve(e)
     const props = {
@@ -101,7 +109,8 @@ export const register: Register = on => {
     }
 
     return (
-      <Box position="absolute" anchor="above" right={1}>
+      <Box alignItems="flex-end">
+        {await next(e)}
         <Client
           key="loop"
           module="./infinity.tsx"
