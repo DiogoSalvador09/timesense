@@ -1,6 +1,6 @@
 {
   "name": "timesense",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Tells Claude how long you took to reply, and runs a tiny infinity sign while you read.",
   "author": { "name": "Diogo Salvador" },
   "license": "MIT",

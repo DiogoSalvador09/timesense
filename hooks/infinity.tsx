@@ -71,9 +71,8 @@ export default function Infinity(props: Props, surface: ClientSurface<State>) {
     stop?.()
     if (pace === 0) surface.setState({ pace })
     else {
-      const end = surface.every(pace, () => {
-        if (surface.isWindowFocused) surface.setState({ stop: end, pace })
-      })
+      // Runs on without the window's focus: people read while clicked elsewhere.
+      const end = surface.every(pace, () => surface.setState({ stop: end, pace }))
       surface.setState({ stop: end, pace })
     }
   }

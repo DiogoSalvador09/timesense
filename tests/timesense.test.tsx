@@ -92,3 +92,18 @@ test('text beneath is never covered', async ($, on) => {
   expect(flat(await ui.drawn({ in: 'loop' }))).toBe(' ')
   await ui.unmount()
 })
+
+test('it keeps running while the window is not focused', async ($, on) => {
+  const at = Date.now()
+  const value = { endedAt: at - 20_000, words: 450, isAborted: false, sentAt: null }
+  on('state.get', () => ({ value: { value, version: 1 } }) as any)
+  const ui = await mountLoop($)
+  await ui.setWindowFocused(false)
+  const before = flat(await ui.drawn({ in: 'loop' }))
+  while (Date.now() < at + 1200);
+  await ui.advance(100)
+  const after = flat(await ui.drawn({ in: 'loop' }))
+  expect(before).toContain('0:20')
+  expect(after).toContain('0:21')
+  await ui.unmount()
+})
