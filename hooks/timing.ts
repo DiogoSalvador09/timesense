@@ -20,18 +20,6 @@ export function duration(ms: number): string {
 
 const two = (n: number) => String(n).padStart(2, '0')
 
-/**
- * The counter in small low digits: ₀:₀₇, ₁₂:₃₀, ₃:₀₅:₁₂. On the first line they
- * sit level with the neck of the glass.
- */
-export function clock(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor(s / 60) % 60
-  const time = `${h > 0 ? `${h}:${two(m)}` : m}:${two(s % 60)}`
-  return time.replace(/\d/g, d => String.fromCharCode(0x2080 + Number(d)))
-}
-
 export function stamp(ms: number): string {
   const d = new Date(ms)
   const day = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`

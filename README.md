@@ -3,11 +3,11 @@
 Gives Claude Code a sense of time between messages: when you sent yours, and how long after its last answer.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/hourglass-dark.gif">
-  <img src="assets/hourglass-light.gif" width="450" alt="A small hourglass made of dots. Sand falls while an answer is read, then the glass turns over when the reply is sent.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/infinity-dark.gif">
+  <img src="assets/infinity-light.gif" width="330" alt="An infinity sign made of dots. A streak runs around it while an answer is read, the sign closes when there was time to read it, and it wipes away on reply.">
 </picture>
 
-<sub>Close up. In the terminal it is two lines tall, and the counter shows the time since the answer.</sub>
+<sub>Close up, with the reading time shortened. In the terminal it is five characters wide and one line tall.</sub>
 
 ## The thesis
 
@@ -54,11 +54,15 @@ Two other uses look promising but are untested here: knowing that a message was 
 
 Messages sent while Claude is still working, and answers you interrupted, are labelled as such.
 
-## The hourglass
+## The loop
 
-A small hourglass made of braille dots sits in the corner above the prompt, with a counter beside it. Sand falls at a reading pace of 240 words a minute, and the last grain lands when a typical reader would be done. When you reply, the glass turns over, ready for the next answer, and the counter stops at your reply time.
+A small infinity sign made of braille dots sits to the right of the prompt.
 
-It floats, so it takes no lines of its own, and it never draws over text. It needs the fullscreen terminal layout or the desktop app. With reduced motion on, it does not turn and it updates once a second.
+- **While you read:** a streak runs around it.
+- **When there was time to read the answer,** at 240 words a minute: the streak closes into the full sign and holds still.
+- **When you reply:** it wipes away, and the space stays empty while Claude works.
+
+It is one line tall because terminals leave a gap between lines that would cut a taller drawing in two. It needs the fullscreen terminal layout or the desktop app. With reduced motion on, the streak does not run.
 
 ## Install
 
@@ -111,8 +115,7 @@ claude plugin test .
 | --- | --- |
 | `hooks/register.tsx` | Records answers, adds the timing line and the rules |
 | `hooks/timing.ts` | Durations, word counts and the text Claude reads |
-| `hooks/glass.ts` | The shape of the glass and its sand |
-| `hooks/hourglass.tsx` | The animation |
+| `hooks/infinity.tsx` | The infinity sign |
 
 ## Licence
 

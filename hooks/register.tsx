@@ -2,7 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Last } from '../types'
-import { countWords, note, RULES } from './timing'
+import { COLUMNS } from './infinity'
+import { countWords, note, readingMs, RULES } from './timing'
 
 const last = atom({ plugin: 'timesense', key: 'last' } as const, null)
 
@@ -83,5 +84,32 @@ export const register: Register = on => {
     if (e.reason === 'clear') await update($, last, () => null, { lasts: 'transcript' })
 
     return next(e)
+  })
+
+  // The cell keeps its width when it is blank, so the prompt never shifts.
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    const one = await read($, last)
+    const hasClient = e.surface === 'terminal' || e.surface === 'desktop'
+    if (one === null || !hasClient || e.props.maxColumns < COLUMNS) return next(e)
+
+    const { Box, Client } = $.ui.resolve(e)
+    const props = {
+      endedAt: one.endedAt,
+      sentAt: one.sentAt,
+      goalMs: readingMs(one.words),
+      isAborted: one.isAborted,
+    }
+
+    return (
+      <Box>
+        <Client
+          key="loop"
+          module="./infinity.tsx"
+          props={props}
+          width={COLUMNS}
+          height={1}
+        />
+      </Box>
+    )
   })
 }

@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { clock, duration, note } from '../hooks/timing'
+import { duration, note } from '../hooks/timing'
 
 
 const answer = 'word '.repeat(450)
@@ -8,9 +8,6 @@ const done = {
 } as const
 
 test('durations and notes', () => {
-  expect(clock(7900)).toBe('₀:₀₇')
-  expect(clock(750_000)).toBe('₁₂:₃₀')
-  expect(clock(11_112_000)).toBe('₃:₀₅:₁₂')
   expect(duration(6000)).toBe('6s')
   expect(duration(250_000)).toBe('4m 10s')
   expect(duration(11_100_000)).toBe('3h 5m')
@@ -49,4 +46,28 @@ test('time on screen is given only when believable', () => {
   const last = { endedAt: 20_000, shownAt: 5000, words: 300, isAborted: false, sentAt: null }
   expect(note(26_000, last, false)).toContain('21s after it began to appear.')
   expect(note(26_000, { ...last, shownAt: 19_900 }, false)).toContain('answer finished.')
+})
+
+test('the loop runs, closes when there was time, and clears on reply', async ($, on) => {
+  const at = Date.now()
+  let value: object = {}
+  on('state.get', () => ({ value: { value, version: 1 } }) as any)
+  const look = async (ago: number, sentAt: number | null, more = {}) => {
+    value = { endedAt: at - ago, words: 450, isAborted: false, sentAt, ...more }
+    const ui = await ($.ui.mount as any)({
+      plugin: 'timesense', component: 'BesidePrompt', surface: 'terminal',
+      props: { maxColumns: 20, floatRows: 9, floatColumns: 90, isWorking: false, view: {} },
+    })
+    const drawn: any = await ui.drawn({ in: 'loop' })
+    await ui.advance(3000)
+    await ui.unmount()
+    return [drawn.children].flat(3).join('')
+  }
+  const closed = await look(999_000, null)
+  expect(closed).toBe('⢎⣉⠶⣉⡱')
+  const running = await look(20_000, null)
+  expect(running.length).toBe(5)
+  expect(running === closed).toBe(false)
+  expect(await look(300_000, at - 5000)).toBe('     ')
+  expect(await look(5000, null, { isAborted: true })).toBe('     ')
 })

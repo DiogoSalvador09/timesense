@@ -1,7 +1,7 @@
 {
   "name": "timesense",
-  "version": "0.3.0",
-  "description": "Tells Claude how long you took to reply, and shows a tiny hourglass while you read.",
+  "version": "0.4.0",
+  "description": "Tells Claude how long you took to reply, and runs a tiny infinity sign while you read.",
   "author": { "name": "Diogo Salvador" },
   "license": "MIT",
   "types": "./types/index.d.ts"
