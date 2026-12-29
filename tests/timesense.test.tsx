@@ -56,7 +56,7 @@ test('time on screen is given only when believable', () => {
 
 const flat = (node: any): string =>
   typeof node === 'string' ? node : [node.children ?? []].flat(9).map(flat).join('')
-const CLOSED = '⢔⡢⣒⠄'
+const CLOSED = '⠪⠕⠭⠂'
 const LINE = { word: 'Cogitated', durationMs: 17_300 }
 const mountLoop = ($: any, props: object = LINE) =>
   $.ui.mount({ plugin: 'timesense', component: 'TurnDuration', surface: 'terminal', props })

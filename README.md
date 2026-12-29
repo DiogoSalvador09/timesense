@@ -59,7 +59,7 @@ Messages sent while Claude is still working, and answers you interrupted, are la
 A small infinity sign and a counter join the line that Claude Code draws when a turn ends:
 
 ```
-✻ Cogitated for 17s · done 9:35 · ⢔⡢⣒⠄ 0:42
+✻ Cogitated for 17s · done 9:35 · ⠪⠕⠭⠂ 0:42
 ```
 
 - **While you read:** a streak runs around it.

@@ -22,11 +22,11 @@ const WIPE_MS = 500
 
 type Dot = readonly [x: number, y: number]
 
-// The figure of eight in drawing order, crossing at [3, 2]. It leaves the top
-// row empty, which sets it level with the text beside it.
+// The figure of eight in drawing order, crossing at [3, 1]. It leaves the
+// bottom row empty, which centres it on the text beside it.
 const PATH: readonly Dot[] = [
-  [3, 2], [2, 1], [1, 1], [0, 2], [1, 3], [2, 3],
-  [3, 2], [4, 1], [5, 1], [6, 2], [5, 3], [4, 3],
+  [3, 1], [2, 0], [1, 0], [0, 1], [1, 2], [2, 2],
+  [3, 1], [4, 0], [5, 0], [6, 1], [5, 2], [4, 2],
 ]
 const BITS = [
   [0x01, 0x08],
