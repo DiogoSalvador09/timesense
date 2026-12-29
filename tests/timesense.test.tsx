@@ -8,9 +8,9 @@ const done = {
 } as const
 
 test('durations and notes', () => {
-  expect(clock(7900)).toBe('0:07')
-  expect(clock(750_000)).toBe('12:30')
-  expect(clock(11_100_000)).toBe('3h 5m')
+  expect(clock(7900)).toBe('₀:₀₇')
+  expect(clock(750_000)).toBe('₁₂:₃₀')
+  expect(clock(11_112_000)).toBe('₃:₀₅:₁₂')
   expect(duration(6000)).toBe('6s')
   expect(duration(250_000)).toBe('4m 10s')
   expect(duration(11_100_000)).toBe('3h 5m')
@@ -55,6 +55,12 @@ const flat = (node: any): string =>
 const lines = async (ui: any): Promise<string[]> =>
   (await ui.drawn({ in: 'glass' })).children.map(flat)
 
+test('time on screen is given only when believable', () => {
+  const last = { endedAt: 20_000, shownAt: 5000, words: 300, isAborted: false, sentAt: null }
+  expect(note(26_000, last, false)).toContain('21s after it began to appear.')
+  expect(note(26_000, { ...last, shownAt: 19_900 }, false)).toContain('answer finished.')
+})
+
 test('sand falls, the glass turns on reply, then it is full again', async ($, on) => {
   const at = Date.now()
   let value: object = {}
@@ -67,8 +73,8 @@ test('sand falls, the glass turns on reply, then it is full again', async ($, on
     await ui.advance(3000)
     await ui.unmount()
     expect(drawn.length).toBe(2)
-    times.push(drawn[1]!.slice(0, 6).trim())
-    return drawn.map(line => line.slice(7)).join('\n')
+    times.push(drawn[0]!.slice(0, 9).trim())
+    return drawn.map(line => line.slice(10)).join('\n')
   }
   const full = await look(0, null, { isAborted: true })
   const done = await look(999_000, null)
@@ -76,16 +82,16 @@ test('sand falls, the glass turns on reply, then it is full again', async ($, on
   expect(await look(300_000, at - 150)).not.toBe(done)
   expect(await look(300_000, at - 5000)).toBe(full)
   expect(await look(60_000, at - 5000)).toBe(full)
-  expect(times[4]).toBe('0:55')
+  expect(times[4]).toBe('₀:₅₅')
 })
 
 test('text beneath is never covered', async ($, on) => {
   const value = { endedAt: 0, words: 450, isAborted: false, sentAt: null }
   on('state.get', () => ({ value: { value, version: 1 } }) as any)
   const ui = await mountGlass($)
-  await ui.resize({ columns: 11, rows: 2, in: 'glass' })
+  await ui.resize({ columns: 14, rows: 2, in: 'glass' })
   await ui.setBeneath(
-    [{ x: 0, y: 0, columns: 11, rows: 1, kind: 'conversation' }], { in: 'glass' })
+    [{ x: 0, y: 0, columns: 14, rows: 1, kind: 'conversation' }], { in: 'glass' })
   await ui.advance(100)
   const drawn = await lines(ui)
   expect(drawn[0]?.trim()).toBe('')

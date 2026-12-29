@@ -4,7 +4,7 @@ Gives Claude Code a sense of time between messages: when you sent yours, and how
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hourglass-dark.gif">
-  <img src="assets/hourglass-light.gif" width="384" alt="A small hourglass made of dots. Sand falls while an answer is read, then the glass turns over when the reply is sent.">
+  <img src="assets/hourglass-light.gif" width="450" alt="A small hourglass made of dots. Sand falls while an answer is read, then the glass turns over when the reply is sent.">
 </picture>
 
 <sub>Close up. In the terminal it is two lines tall, and the counter shows the time since the answer.</sub>
@@ -87,6 +87,7 @@ timesense makes no network requests of its own. It keeps five values with the co
 - It cannot tell reading from being away from the screen, or skimming from not reading.
 - Someone can react to the first line, or to a picture, long before reading everything. The rules say so, but the model has to notice.
 - 240 words a minute is an average. Code, tables and second languages are slower, and skimming is faster.
+- In some sessions the text reaches the plugin all at once, so it cannot tell when the answer began to appear and leaves that part out.
 - Only the final message of a turn is counted, not text shown between tool calls.
 - It gives the model more information. It does not retrain it.
 

@@ -3,7 +3,7 @@ import type { ClientSurface } from 'claude-code'
 import { braille, COLUMNS, dots, LINES } from './glass'
 import { clock } from './timing'
 
-const LABEL = 6
+const LABEL = 9
 export const WIDTH = LABEL + 1 + COLUMNS
 
 type Props = {
@@ -85,8 +85,8 @@ export default function Hourglass(props: Props, surface: ClientSurface<State>) {
     <Box flexDirection="column">
       {lines.map((line, y) => (
         <Text>
-          <Text dimColor>
-            {show(y === LINES - 1 ? time : ' '.repeat(LABEL), 0, y)}{' '}
+          <Text>
+            {show(y === 0 ? time : ' '.repeat(LABEL), 0, y)}{' '}
           </Text>
           {show(line, LABEL + 1, y)}
         </Text>
