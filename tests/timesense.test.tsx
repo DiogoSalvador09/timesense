@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { clock, duration, note } from '../hooks/timing'
+import { clock, duration, lineWidth, note } from '../hooks/timing'
 
 
 const answer = 'word '.repeat(450)
@@ -8,6 +8,9 @@ const done = {
 } as const
 
 test('durations and notes', () => {
+  const at = new Date(2026, 11, 29, 9, 37).getTime()
+  expect(lineWidth('Cooked', 84_008, at)).toBe('✻ Cooked for 1m 24s · done 9:37'.length)
+  expect(lineWidth('Baked', 17_981, at)).toBe('✻ Baked for 17s · done 9:37'.length)
   expect(clock(7900)).toBe('0:07')
   expect(clock(750_000)).toBe('12:30')
   expect(clock(11_112_000)).toBe('3:05:12')

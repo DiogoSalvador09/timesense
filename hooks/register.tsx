@@ -3,7 +3,7 @@ import type { Register } from 'claude-code'
 
 import type { Last } from '../types'
 import { WIDTH } from './infinity'
-import { countWords, note, readingMs, RULES } from './timing'
+import { countWords, lineWidth, note, readingMs, RULES } from './timing'
 
 const last = atom({ plugin: 'timesense', key: 'last' } as const, null)
 
@@ -107,17 +107,20 @@ export const register: Register = on => {
       sentAt: one.sentAt,
       goalMs: readingMs(one.words),
     }
+    const left = lineWidth(e.props.word, e.props.durationMs, one.endedAt)
 
     return (
-      <Box alignItems="flex-end">
+      <Box>
         {await next(e)}
-        <Client
-          key="loop"
-          module="./infinity.tsx"
-          props={props}
-          width={WIDTH}
-          height={1}
-        />
+        <Box position="absolute" bottom={0} left={left}>
+          <Client
+            key="loop"
+            module="./infinity.tsx"
+            props={props}
+            width={WIDTH}
+            height={1}
+          />
+        </Box>
       </Box>
     )
   })

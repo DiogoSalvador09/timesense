@@ -28,6 +28,21 @@ export function clock(ms: number): string {
   return `${h > 0 ? `${h}:${two(m)}` : m}:${two(s % 60)}`
 }
 
+/**
+ * The length of "✻ Cooked for 1m 24s · done 9:37". The engine's line fills the
+ * terminal's width and cannot be resized, so the loop floats this far along it.
+ */
+export function lineWidth(word: string, ms: number, endedAt: number): number {
+  const s = Math.floor(ms / 1000)
+  const h = Math.floor(s / 3600)
+  const m = Math.floor(s / 60) % 60
+  const took = `${h > 0 ? `${h}h ` : ''}${s >= 60 ? `${m}m ` : ''}${s % 60}s`
+  const at = new Date(endedAt)
+
+  return `✻ ${word} for ${took} · done ${at.getHours()}:${two(at.getMinutes())}`
+    .length
+}
+
 export function stamp(ms: number): string {
   const d = new Date(ms)
   const day = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
