@@ -4,13 +4,12 @@ type Props = {
   endedAt: number
   sentAt: number | null
   goalMs: number
-  isAborted: boolean
 }
 type State = { stop?: () => void }
 
 // One line of braille, 2 by 4 dots to a character. One line only: terminals
 // leave a gap between lines that would cut the drawing in two.
-export const COLUMNS = 5
+const COLUMNS = 5
 const FRAME_MS = 50
 const DOTS_PER_SECOND = 15
 const STREAK = 11
@@ -48,16 +47,15 @@ function draw(head: number, length: number): string {
 
 /** Runs while the answer is read, closes when there was time, wipes on reply. */
 export default function Infinity(props: Props, surface: ClientSurface<State>) {
-  const { Text } = surface.elements
-  const { endedAt, sentAt, goalMs, isAborted } = props
+  const { Box, Text } = surface.elements
+  const { endedAt, sentAt, goalMs } = props
   const now = Date.now()
   const isStill = surface.isMotionReduced
 
   const readFor = (sentAt ?? now) - endedAt
   const since = sentAt === null ? 0 : now - sentAt
   const isMoving =
-    !isAborted &&
-    (sentAt === null ? readFor < goalMs + CLOSE_MS : since < WIPE_MS)
+    sentAt === null ? readFor < goalMs + CLOSE_MS : since < WIPE_MS
 
   const stop = surface.state?.stop
   if (isMoving && stop === undefined) {
@@ -73,9 +71,12 @@ export default function Infinity(props: Props, surface: ClientSurface<State>) {
   const closed = clamp((readFor - goalMs) / CLOSE_MS)
   const wiped = sentAt === null ? 0 : isStill ? 1 : clamp(since / WIPE_MS)
   const full = STREAK + (PATH.length - STREAK) * closed
-  const length = isAborted ? 0 : Math.round(full * (1 - wiped))
+  const length = Math.round(full * (1 - wiped))
   const moved = Math.min(readFor, goalMs + CLOSE_MS) + Math.min(since, WIPE_MS)
   const head = isStill ? 0 : Math.floor((moved / 1000) * DOTS_PER_SECOND)
+
+  // Once wiped it takes no line at all.
+  if (wiped === 1) return <Box />
 
   return <Text>{draw(head, length)}</Text>
 }

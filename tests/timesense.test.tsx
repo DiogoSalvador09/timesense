@@ -55,19 +55,21 @@ test('the loop runs, closes when there was time, and clears on reply', async ($,
   const look = async (ago: number, sentAt: number | null, more = {}) => {
     value = { endedAt: at - ago, words: 450, isAborted: false, sentAt, ...more }
     const ui = await ($.ui.mount as any)({
-      plugin: 'timesense', component: 'BesidePrompt', surface: 'terminal',
-      props: { maxColumns: 20, floatRows: 9, floatColumns: 90, isWorking: false, view: {} },
+      plugin: 'timesense', component: 'AbovePrompt', surface: 'terminal',
+      props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 9,
+        bodyColumns: 90, scroll: { offset: 0, bodyRows: 8 }, view: {} },
     })
+    if ((await ui.find({ type: 'Client' })) === undefined) return 'none'
     const drawn: any = await ui.drawn({ in: 'loop' })
     await ui.advance(3000)
     await ui.unmount()
-    return [drawn.children].flat(3).join('')
+    return [drawn.children ?? []].flat(3).join('')
   }
   const closed = await look(999_000, null)
   expect(closed).toBe('⢎⣉⠶⣉⡱')
   const running = await look(20_000, null)
   expect(running.length).toBe(5)
   expect(running === closed).toBe(false)
-  expect(await look(300_000, at - 5000)).toBe('     ')
-  expect(await look(5000, null, { isAborted: true })).toBe('     ')
+  expect(await look(300_000, at - 5000)).toBe('')
+  expect(await look(5000, null, { isAborted: true })).toBe('none')
 })

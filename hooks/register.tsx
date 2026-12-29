@@ -2,7 +2,6 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Last } from '../types'
-import { COLUMNS } from './infinity'
 import { countWords, note, readingMs, RULES } from './timing'
 
 const last = atom({ plugin: 'timesense', key: 'last' } as const, null)
@@ -86,29 +85,24 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // The cell keeps its width when it is blank, so the prompt never shifts.
-  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+  // Under the answer, where the engine's own spinner sits while Claude works.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const one = await read($, last)
     const hasClient = e.surface === 'terminal' || e.surface === 'desktop'
-    if (one === null || !hasClient || e.props.maxColumns < COLUMNS) return next(e)
+    const isQuiet =
+      e.props.hasSurvey || e.props.view.agentId !== undefined || !hasClient
+    if (one === null || one.isAborted || isQuiet) return next(e)
 
     const { Box, Client } = $.ui.resolve(e)
     const props = {
       endedAt: one.endedAt,
       sentAt: one.sentAt,
       goalMs: readingMs(one.words),
-      isAborted: one.isAborted,
     }
 
     return (
-      <Box>
-        <Client
-          key="loop"
-          module="./infinity.tsx"
-          props={props}
-          width={COLUMNS}
-          height={1}
-        />
+      <Box paddingLeft={2}>
+        <Client key="loop" module="./infinity.tsx" props={props} />
       </Box>
     )
   })

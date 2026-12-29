@@ -56,13 +56,13 @@ Messages sent while Claude is still working, and answers you interrupted, are la
 
 ## The loop
 
-A small infinity sign made of braille dots sits to the right of the prompt.
+A small infinity sign made of braille dots sits just under the answer, in the spot where Claude Code shows its own spinner while it works.
 
 - **While you read:** a streak runs around it.
 - **When there was time to read the answer,** at 240 words a minute: the streak closes into the full sign and holds still.
-- **When you reply:** it wipes away, and the space stays empty while Claude works.
+- **When you reply:** it wipes away and its line closes up.
 
-It is one line tall because terminals leave a gap between lines that would cut a taller drawing in two. It needs the fullscreen terminal layout or the desktop app. With reduced motion on, the streak does not run.
+It is one line tall because terminals leave a gap between lines that would cut a taller drawing in two. It draws in the terminal and the desktop app. With reduced motion on, the streak does not run.
 
 ## Install
 
