@@ -13,14 +13,16 @@ Gives Claude Code a sense of time between messages: when you sent yours, and how
 
 **How long someone takes to reply changes what their words mean, and a chat model normally never sees it.**
 
-Say you ask for an image prompt of a cat. The model writes 450 words. You reply: "Does this show that the cat is old?"
+Say you ask for an image prompt of an old cat. The model writes 450 words. You reply: "Do you think this shows that the cat is old?"
+
+That can be a real question or a rhetorical one, and the words alone do not say which.
 
 | You replied after | What you probably mean |
 | --- | --- |
-| 4 seconds | "I haven't read it yet. Does it?" |
-| 3 minutes | "I read it, and I don't think it does." |
+| 4 seconds | A real question: "I haven't read it yet. Does it show that?" |
+| 3 minutes | A rhetorical one: "I read it, and I don't think it does." |
 
-The words are the same. Without the time, a model tends to hear criticism in both and starts rewriting something that was fine. With the time, it can tell a plain question from a hint.
+In person, you would know from the pause. A model only gets the text, so it has to guess, and it can guess wrong both ways: rewriting something that was fine, or answering "yes, it does" to someone who was pointing out a problem. Knowing when you replied gives it a way to tell the two apart.
 
 The useful signal is the gap **compared with the length of the answer**. A fast reply to one line means nothing. A fast reply to 450 words means it was probably not all read.
 
