@@ -1,0 +1,85 @@
+import { atom, read, update } from 'claude-code'
+import type { Register } from 'claude-code'
+
+import type { Last } from '../types'
+import { countWords, note, readingMs, RULES } from './timing'
+
+const last = atom({ plugin: 'timesense', key: 'last' } as const, null)
+const MIN_WORDS = 30
+
+export const register: Register = on => {
+  on('prompt.compose', async ($, e, next) => {
+    const { sections } = await next(e)
+
+    return {
+      sections: [
+        ...sections,
+        { id: 'timesense:rules', text: RULES, scope: 'session' as const },
+      ],
+    }
+  })
+
+  on('prompt.submit', async ($, e, next) => {
+    const isPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge'
+    if (!isPerson || e.isMeta) return next(e)
+
+    const now = await $.clock.now()
+    const isMidTurn = e.turnId !== undefined
+    const line = note(now, await read($, last), isMidTurn)
+    const entered = await next({ ...e, context: [...(e.context ?? []), line] })
+
+    if (entered.drop === undefined && !isMidTurn) {
+      await update(
+        $,
+        last,
+        one => (one && one.sentAt === null ? { ...one, sentAt: now } : one),
+        { lasts: 'transcript' },
+      )
+    }
+
+    return entered
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      const done: Last = {
+        endedAt: await $.clock.now(),
+        words: countWords(e.answer),
+        isAborted: e.isAborted,
+        sentAt: null,
+      }
+      await update($, last, () => done, { lasts: 'transcript' })
+    }
+
+    return next(e)
+  })
+
+  on('session.end', async ($, e, next) => {
+    if (e.reason === 'clear') await update($, last, () => null, { lasts: 'transcript' })
+
+    return next(e)
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const one = await read($, last)
+    const isQuiet =
+      e.props.hasSurvey || one === null || one.isAborted || one.words < MIN_WORDS
+    if (isQuiet || (e.surface !== 'terminal' && e.surface !== 'desktop')) {
+      return next(e)
+    }
+
+    const { Box, Client } = $.ui.resolve(e)
+    const props = {
+      endedAt: one.endedAt,
+      sentAt: one.sentAt,
+      goalMs: readingMs(one.words),
+      dots: Math.max(6, Math.min(24, Math.floor((e.props.bodyColumns - 22) / 2))),
+    }
+
+    return (
+      <Box mono>
+        <Client key="bar" module="./bar.tsx" props={props} height={3} />
+      </Box>
+    )
+  })
+}

@@ -1,0 +1,8 @@
+{
+  "name": "timesense",
+  "version": "0.1.0",
+  "description": "Tells Claude how long you took to reply, and shows halftone dots that grow while you read.",
+  "author": { "name": "Diogo Salvador" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
