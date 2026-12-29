@@ -8,6 +8,31 @@ const last = atom({ plugin: 'timesense', key: 'last' } as const, null)
 const MIN_WORDS = 30
 
 export const register: Register = on => {
+  let shownAt: number | undefined
+
+  on('turn.start', ($, e, next) => {
+    if (e.agentId === undefined) shownAt = undefined
+
+    return next(e)
+  })
+
+  // Only watches for the first text of each step; every chunk passes unchanged.
+  on('turn.step', async function* ($, e, next) {
+    const stream = next(e)
+    if (e.agentId !== undefined) return yield* stream
+
+    let isWaiting = true
+    while (true) {
+      const piece = await stream.next()
+      if (piece.done) return piece.value
+      if (isWaiting && piece.value.kind === 'text' && piece.value.text.trim()) {
+        isWaiting = false
+        shownAt = await $.clock.now()
+      }
+      yield piece.value
+    }
+  })
+
   on('prompt.compose', async ($, e, next) => {
     const { sections } = await next(e)
 
@@ -47,6 +72,7 @@ export const register: Register = on => {
         words: countWords(e.answer),
         isAborted: e.isAborted,
         sentAt: null,
+        ...(shownAt === undefined ? {} : { shownAt }),
       }
       await update($, last, () => done, { lasts: 'transcript' })
     }

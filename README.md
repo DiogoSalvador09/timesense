@@ -11,37 +11,46 @@ Gives Claude Code a sense of time between messages: when you sent yours, and how
 
 ## The thesis
 
-**How long someone takes to reply changes what their words mean, and a chat model normally never sees it.**
+**How long someone takes to reply can change what their words mean, and a chat model normally never sees it.**
 
 Say you ask for an image prompt of an old cat. The model writes 450 words. You reply: "Do you think this shows that the cat is old?"
 
-That can be a real question or a rhetorical one, and the words alone do not say which.
+That can be a real question or a rhetorical one, and the words alone do not say which. In person, you would know from the pause.
 
-| You replied after | What you probably mean |
+| You replied after | What the time tells the model |
 | --- | --- |
-| 4 seconds | A real question: "I haven't read it yet. Does it show that?" |
-| 3 minutes | A rhetorical one: "I read it, and I don't think it does." |
+| 4 seconds | You have probably not read it all, so this is probably a real question. |
+| 3 minutes | You had time to read it, so it could be a hint that something is off. It could also be a real question, or you were making coffee. |
 
-In person, you would know from the pause. A model only gets the text, so it has to guess, and it can guess wrong both ways: rewriting something that was fine, or answering "yes, it does" to someone who was pointing out a problem. Knowing when you replied gives it a way to tell the two apart.
+**The evidence is lopsided.** A very fast reply can nearly rule out that you read a long answer. A slow one proves little. So timesense uses speed to avoid assuming criticism, and never uses slowness to assume it.
 
-The useful signal is the gap **compared with the length of the answer**. A fast reply to one line means nothing. A fast reply to 450 words means it was probably not all read.
+It also only matters when a message is ambiguous. "This is too big" means the same thing after 4 seconds as after 3 minutes.
 
-This is an idea under test, not a proven result. See [What is not proven](#what-is-not-proven).
+## What testing found so far
+
+**No benefit yet.** In a small first test, Claude Sonnet got four questions like the one above in six setups: no timing, a plain instruction with no timing, and two versions of the rules with a 4 second and a 3 minute reply. That was 72 replies, 3 per question in each setup.
+
+The answers were about the same in every setup. Even with no timing, the model treated the question as a real one and answered it plainly. So the problem this was built for did not show up in these examples.
+
+That is a small test on one model with short conversations, so it does not settle the matter. A fair next test needs real, messier moments, a person choosing the better reply without knowing which is which, and the plain instruction as a rival. If one ordinary sentence works as well, the timing is not needed for this.
+
+Two other uses look promising but are untested here: knowing that a message was sent before the final answer appeared, and rechecking facts after hours away.
 
 ## How it works
 
-1. When Claude finishes, timesense records the time and the number of words in the answer.
+1. timesense records when an answer began to appear, when it finished, and how many words it has.
 2. When you send a message, it adds one line that Claude reads and you do not see:
 
    ```
-   [timing] Sent 2026-12-29 14:32:10, 6s after your 450-word answer finished.
+   [timing] Sent 2026-12-29 14:32:10, 6s after your 450-word answer finished and 21s after it began to appear.
    ```
 
 3. A short set of rules in the system prompt says how to use it:
-   - **Too fast to have read it:** treat a question as a plain question, and do not change the work because of it.
-   - **Enough time to read it:** a question may point at a real problem, so check.
-   - **Hours later:** recap in a line if useful, and recheck what may have changed.
-   - Your words always outweigh the timing, and Claude does not comment on your speed.
+   - **Only for ambiguous messages:** a clear request or complaint means what it says at any speed.
+   - **Too fast to have read it:** treat a question as a plain question, and do not assume criticism.
+   - **Enough time to read it:** this proves little, so answer honestly and offer a fix if there is a problem.
+   - **Hours later:** recheck what may have changed.
+   - **Always:** check the work itself before answering, and never agree or disagree because of the timing.
 
 Messages sent while Claude is still working, and answers you interrupted, are labelled as such.
 
@@ -68,18 +77,16 @@ claude plugin install timesense@timesense
 
 ## Privacy
 
-timesense makes no network requests of its own. It keeps four values with the conversation: when the last answer ended, its word count, whether it was interrupted, and when you replied. It does not store your messages. The timing line is sent to the model as part of your prompt.
+timesense makes no network requests of its own. It keeps five values with the conversation: when the last answer began and ended, its word count, whether it was interrupted, and when you replied. It does not store your messages. The timing line is sent to the model as part of your prompt.
 
 ## Limits
 
 - The gap includes typing or dictating, not only reading.
 - It cannot tell reading from being away from the screen, or skimming from not reading.
-- You can start reading while the answer is still being written, which makes the gap look shorter.
+- Someone can react to the first line, or to a picture, long before reading everything. The rules say so, but the model has to notice.
+- 240 words a minute is an average. Code, tables and second languages are slower, and skimming is faster.
+- Only the final message of a turn is counted, not text shown between tool calls.
 - It gives the model more information. It does not retrain it.
-
-## What is not proven
-
-The mechanism works. Whether it makes answers better has not been measured yet. The fair test is to replay the same moments with and without the timing line and have someone choose the better answer without knowing which is which.
 
 ## Related work
 

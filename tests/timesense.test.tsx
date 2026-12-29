@@ -50,6 +50,13 @@ const mountBar = ($: any, last: object) => {
   })
 }
 
+test('time on screen is counted when known', () => {
+  const last = { endedAt: 20_000, shownAt: 5000, words: 300, isAborted: false, sentAt: null }
+  expect(note(26_000, last, false)).toContain(
+    '6s after your 300-word answer finished and 21s after it began to appear.',
+  )
+})
+
 test('the bar draws in each phase', async ($, on) => {
   const at = Date.now()
   let value: object = {}

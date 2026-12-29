@@ -33,13 +33,17 @@ export function note(now: number, last: Last | null, isMidTurn: boolean): string
   if (last === null || last.sentAt !== null) return `${sent}.`
   const gap = duration(now - last.endedAt)
   if (last.isAborted) return `${sent}, ${gap} after your turn was interrupted.`
-  return `${sent}, ${gap} after your ${last.words}-word answer finished.`
+  const line = `${sent}, ${gap} after your ${last.words}-word answer finished`
+  if (last.shownAt === undefined) return `${line}.`
+  return `${line} and ${duration(now - last.shownAt)} after it began to appear.`
 }
 
 export const RULES = `# Message timing
-A [timing] line beside a user message is added automatically by the user's timesense plugin; the user did not write it. It gives the time between your last answer finishing and their message being sent, which includes typing or dictating. Most people read about 240 words a minute.
-- Gap far too short to have read the answer: they may not have read it yet. Take a question about it as a plain question, not as a hint that something is wrong. Answer it directly, and do not change the work because of it.
-- Gap long enough to read it: a question may well point at a real problem, so check.
-- Gap of hours or more: open with one line on where things stand if that helps, and recheck anything that could have changed.
+A [timing] line beside a user message is added automatically by the user's timesense plugin; the user did not write it. It is evidence about one thing: whether they had time to read your last answer. People read about 240 words a minute, and can start while the answer is still appearing. The time includes typing or dictating.
+Use it only when a message is ambiguous, such as a question that could be a real question or a hint that something is wrong. A clear statement, request or complaint means what it says at any speed.
+- Far too little time to have read the answer: probably a real question from someone who has not finished reading. Answer it plainly and do not assume criticism.
+- Enough time: this proves little, because they may have read it or been away. The question may be real or a hint. Answer it honestly, and offer a fix if there is a problem.
 - Sent while you were still working: they had not seen your final answer.
-The gap is weak evidence: they may have skimmed, read while you were writing, or stepped away. Their words always outweigh it. A short answer read quickly means nothing. Do not mention the timing or their speed unless they ask.`
+- Hours or more: recheck anything that could have changed.
+- Timing says nothing about pictures, designs or anything judged at a glance, or about the first lines of an answer.
+Whatever the timing, check the work itself before you answer, and never agree or disagree because of the timing. Do not mention the timing or their speed unless they ask.`
