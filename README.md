@@ -4,10 +4,10 @@ Gives Claude Code a sense of time between messages: when you sent yours, and how
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hourglass-dark.gif">
-  <img src="assets/hourglass-light.gif" width="140" alt="A small hourglass made of dots. Sand falls while an answer is read, then the glass turns over when the reply is sent.">
+  <img src="assets/hourglass-light.gif" width="384" alt="A small hourglass made of dots. Sand falls while an answer is read, then the glass turns over when the reply is sent.">
 </picture>
 
-<sub>Close up. In the terminal it is about four characters wide and three lines tall.</sub>
+<sub>Close up. In the terminal it is two lines tall, and the counter shows the time since the answer.</sub>
 
 ## The thesis
 
@@ -56,9 +56,9 @@ Messages sent while Claude is still working, and answers you interrupted, are la
 
 ## The hourglass
 
-A small hourglass made of braille dots sits in the corner above the prompt. Sand falls at a reading pace of 240 words a minute, and the last grain lands when a typical reader would be done. When you reply, the glass turns over, ready for the next answer.
+A small hourglass made of braille dots sits in the corner above the prompt, with a counter beside it. Sand falls at a reading pace of 240 words a minute, and the last grain lands when a typical reader would be done. When you reply, the glass turns over, ready for the next answer, and the counter stops at your reply time.
 
-It floats, so it takes no lines of its own, and it never draws over text. It needs the fullscreen terminal layout or the desktop app. With reduced motion on, it does not turn and the sand drops once a second.
+It floats, so it takes no lines of its own, and it never draws over text. It needs the fullscreen terminal layout or the desktop app. With reduced motion on, it does not turn and it updates once a second.
 
 ## Install
 

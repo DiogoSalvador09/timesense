@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { duration, note } from '../hooks/timing'
+import { clock, duration, note } from '../hooks/timing'
 
 
 const answer = 'word '.repeat(450)
@@ -8,6 +8,9 @@ const done = {
 } as const
 
 test('durations and notes', () => {
+  expect(clock(7900)).toBe('0:07')
+  expect(clock(750_000)).toBe('12:30')
+  expect(clock(11_100_000)).toBe('3h 5m')
   expect(duration(6000)).toBe('6s')
   expect(duration(250_000)).toBe('4m 10s')
   expect(duration(11_100_000)).toBe('3h 5m')
@@ -47,50 +50,53 @@ const mountGlass = ($: any, floatRows = 20) =>
     plugin: 'timesense', component: 'BesidePrompt', surface: 'terminal',
     props: { maxColumns: 20, floatRows, floatColumns: 100, isWorking: false, view: {} },
   })
+const flat = (node: any): string =>
+  typeof node === 'string' ? node : [node.children ?? []].flat(9).map(flat).join('')
 const lines = async (ui: any): Promise<string[]> =>
-  (await ui.drawn({ in: 'glass' })).children.map((row: any) =>
-    [row.children].flat(2).join(''),
-  )
+  (await ui.drawn({ in: 'glass' })).children.map(flat)
 
 test('sand falls, the glass turns on reply, then it is full again', async ($, on) => {
   const at = Date.now()
   let value: object = {}
   on('state.get', () => ({ value: { value, version: 1 } }) as any)
+  const times: string[] = []
   const look = async (ago: number, sentAt: number | null, more = {}) => {
     value = { endedAt: at - ago, words: 450, isAborted: false, sentAt, ...more }
     const ui = await mountGlass($)
     const drawn = await lines(ui)
     await ui.advance(3000)
     await ui.unmount()
-    expect(drawn.length).toBe(3)
-    return drawn.join('\n')
+    expect(drawn.length).toBe(2)
+    times.push(drawn[1]!.slice(0, 6).trim())
+    return drawn.map(line => line.slice(7)).join('\n')
   }
   const full = await look(0, null, { isAborted: true })
   const done = await look(999_000, null)
   expect(done === full).toBe(false)
-  expect(await look(300_000, at - 450)).not.toBe(done)
+  expect(await look(300_000, at - 150)).not.toBe(done)
   expect(await look(300_000, at - 5000)).toBe(full)
   expect(await look(60_000, at - 5000)).toBe(full)
+  expect(times[4]).toBe('0:55')
 })
 
 test('text beneath is never covered', async ($, on) => {
   const value = { endedAt: 0, words: 450, isAborted: false, sentAt: null }
   on('state.get', () => ({ value: { value, version: 1 } }) as any)
   const ui = await mountGlass($)
-  await ui.resize({ columns: 6, rows: 3, in: 'glass' })
+  await ui.resize({ columns: 11, rows: 2, in: 'glass' })
   await ui.setBeneath(
-    [{ x: 0, y: 0, columns: 6, rows: 1, kind: 'conversation' }], { in: 'glass' })
+    [{ x: 0, y: 0, columns: 11, rows: 1, kind: 'conversation' }], { in: 'glass' })
   await ui.advance(100)
   const drawn = await lines(ui)
   expect(drawn[0]?.trim()).toBe('')
-  expect(drawn[2]?.trim() === '').toBe(false)
+  expect(drawn[1]?.trim() === '').toBe(false)
   await ui.unmount()
 })
 
 test('no glass without room for it', async ($, on) => {
   const value = { endedAt: 0, words: 450, isAborted: false, sentAt: null }
   on('state.get', () => ({ value: { value, version: 1 } }) as any)
-  const ui = await mountGlass($, 2)
+  const ui = await mountGlass($, 1)
   expect((await ui.find({ type: 'Client' })) === undefined).toBe(true)
   await ui.unmount()
 })

@@ -1,6 +1,10 @@
 import type { ClientSurface } from 'claude-code'
 
-import { braille, dots } from './glass'
+import { braille, COLUMNS, dots, LINES } from './glass'
+import { clock } from './timing'
+
+const LABEL = 6
+export const WIDTH = LABEL + 1 + COLUMNS
 
 type Props = {
   endedAt: number
@@ -8,10 +12,10 @@ type Props = {
   goalMs: number
   isAborted: boolean
 }
-type State = { stop?: () => void }
+type State = { stop?: () => void; pace: number }
 
 const FRAME_MS = 50
-const TURN_MS = 900
+const TURN_MS = 600
 const SETTLE_MS = 450
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
@@ -30,17 +34,21 @@ export default function Hourglass(props: Props, surface: ClientSurface<State>) {
   const settled = clamp((since - TURN_MS) / SETTLE_MS)
 
   const isMoving =
+    !isStill &&
     !isAborted &&
-    (sentAt === null ? read < 1 : !isStill && since < TURN_MS + SETTLE_MS)
-  const stop = surface.state?.stop
-  if (isMoving && stop === undefined) {
-    const end = surface.every(isStill ? 1000 : FRAME_MS, () => {
-      if (surface.isWindowFocused) surface.setState({ stop: end })
-    })
-    surface.setState({ stop: end })
-  } else if (!isMoving && stop !== undefined) {
-    stop()
-    surface.setState({})
+    (sentAt === null ? read < 1 : since < TURN_MS + SETTLE_MS)
+  // Smooth while something moves, then once a second for the counter.
+  const pace = isMoving ? FRAME_MS : sentAt === null ? 1000 : 0
+  const { stop, pace: running = 0 } = surface.state ?? {}
+  if (pace !== running) {
+    stop?.()
+    if (pace === 0) surface.setState({ pace })
+    else {
+      const end = surface.every(pace, () => {
+        if (surface.isWindowFocused) surface.setState({ stop: end, pace })
+      })
+      surface.setState({ stop: end, pace })
+    }
   }
 
   // After the turn, what had fallen is on top again and tops back up.
@@ -54,7 +62,7 @@ export default function Hourglass(props: Props, surface: ClientSurface<State>) {
     dots({
       fallen,
       turn: isTurning ? ease(clamp(since / TURN_MS)) : 0,
-      stream: sentAt === null && isMoving && !isStill ? now / 1000 : null,
+      stream: sentAt === null && isMoving ? now / 1000 : null,
     }),
   )
 
@@ -69,11 +77,18 @@ export default function Hourglass(props: Props, surface: ClientSurface<State>) {
         y < b.y + b.rows,
     )
 
+  const show = (text: string, left: number, y: number) =>
+    [...text].map((c, i) => (isCovering(left + i, y) ? ' ' : c)).join('')
+  const time = clock((sentAt ?? now) - endedAt).padStart(LABEL)
+
   return (
     <Box flexDirection="column">
       {lines.map((line, y) => (
         <Text>
-          {[...line].map((cell, x) => (isCovering(x, y) ? ' ' : cell)).join('')}
+          <Text dimColor>
+            {show(y === LINES - 1 ? time : ' '.repeat(LABEL), 0, y)}{' '}
+          </Text>
+          {show(line, LABEL + 1, y)}
         </Text>
       ))}
     </Box>

@@ -20,6 +20,13 @@ export function duration(ms: number): string {
 
 const two = (n: number) => String(n).padStart(2, '0')
 
+/** The counter: 0:07, 12:30, then 3h 5m and 2d 4h. */
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  if (s >= 3600) return duration(ms)
+  return `${Math.floor(s / 60)}:${two(s % 60)}`
+}
+
 export function stamp(ms: number): string {
   const d = new Date(ms)
   const day = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
