@@ -1,11 +1,11 @@
 // An hourglass drawn in braille: each character holds 2 by 4 dots.
-export const COLUMNS = 8
-export const LINES = 4
+export const COLUMNS = 6
+export const LINES = 3
 const W = COLUMNS * 2
 const H = LINES * 4
 const CX = (W - 1) / 2
 const CY = (H - 1) / 2
-const RADIUS = 5.5
+const RADIUS = 3.5
 
 type Dot = readonly [x: number, y: number]
 
@@ -24,7 +24,7 @@ for (let y = 0; y < H; y++) {
       if (dx <= RADIUS + 0.5) FRAME.push([x, y])
     } else if (Math.abs(dx - wall(y)) < 0.5) {
       FRAME.push([x, y])
-    } else if (dx < wall(y) - 1.4) {
+    } else if (dx < wall(y) - 0.9) {
       inside.push([x, y])
     }
   }
@@ -34,7 +34,7 @@ const off = ([x]: Dot) => Math.abs(x - CX)
 // Sand leaves the middle of the top first, so it sinks into a funnel, and
 // lands in the middle of the bottom first, so it builds a cone.
 const upper = inside
-  .filter(([, y]) => y < CY - 1 && y > 1)
+  .filter(([, y]) => y < CY - 1 && y > 0)
   .sort((a, b) => a[1] + off(a) * 0.45 - (b[1] + off(b) * 0.45))
 const lower = inside
   .filter(([, y]) => y > CY + 1)

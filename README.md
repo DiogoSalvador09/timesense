@@ -4,10 +4,10 @@ Gives Claude Code a sense of time between messages: when you sent yours, and how
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hourglass-dark.gif">
-  <img src="assets/hourglass-light.gif" width="180" alt="A small hourglass made of dots. Sand falls while an answer is read, then the glass turns over when the reply is sent.">
+  <img src="assets/hourglass-light.gif" width="140" alt="A small hourglass made of dots. Sand falls while an answer is read, then the glass turns over when the reply is sent.">
 </picture>
 
-<sub>Close up. In the terminal it is about six characters wide and four lines tall.</sub>
+<sub>Close up. In the terminal it is about four characters wide and three lines tall.</sub>
 
 ## The thesis
 

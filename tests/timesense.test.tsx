@@ -62,7 +62,7 @@ test('sand falls, the glass turns on reply, then it is full again', async ($, on
     const drawn = await lines(ui)
     await ui.advance(3000)
     await ui.unmount()
-    expect(drawn.length).toBe(4)
+    expect(drawn.length).toBe(3)
     return drawn.join('\n')
   }
   const full = await look(0, null, { isAborted: true })
@@ -77,13 +77,13 @@ test('text beneath is never covered', async ($, on) => {
   const value = { endedAt: 0, words: 450, isAborted: false, sentAt: null }
   on('state.get', () => ({ value: { value, version: 1 } }) as any)
   const ui = await mountGlass($)
-  await ui.resize({ columns: 8, rows: 4, in: 'glass' })
+  await ui.resize({ columns: 6, rows: 3, in: 'glass' })
   await ui.setBeneath(
-    [{ x: 0, y: 0, columns: 8, rows: 1, kind: 'conversation' }], { in: 'glass' })
+    [{ x: 0, y: 0, columns: 6, rows: 1, kind: 'conversation' }], { in: 'glass' })
   await ui.advance(100)
   const drawn = await lines(ui)
   expect(drawn[0]?.trim()).toBe('')
-  expect(drawn[3]?.trim() === '').toBe(false)
+  expect(drawn[2]?.trim() === '').toBe(false)
   await ui.unmount()
 })
 
