@@ -2,9 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Last } from '../types'
-import { LINES } from './glass'
-import { WIDTH } from './hourglass'
-import { countWords, note, readingMs, RULES } from './timing'
+import { countWords, note, RULES } from './timing'
 
 const last = atom({ plugin: 'timesense', key: 'last' } as const, null)
 
@@ -85,33 +83,5 @@ export const register: Register = on => {
     if (e.reason === 'clear') await update($, last, () => null, { lasts: 'transcript' })
 
     return next(e)
-  })
-
-  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
-    const one = await read($, last)
-    const isRoomy =
-      e.props.floatRows >= LINES && e.props.floatColumns >= WIDTH
-    const hasClient = e.surface === 'terminal' || e.surface === 'desktop'
-    if (one === null || !isRoomy || !hasClient) return next(e)
-
-    const { Box, Client } = $.ui.resolve(e)
-    const props = {
-      endedAt: one.endedAt,
-      sentAt: one.sentAt,
-      goalMs: readingMs(one.words),
-      isAborted: one.isAborted,
-    }
-
-    return (
-      <Box position="absolute" anchor="above" right={0}>
-        <Client
-          key="glass"
-          module="./hourglass.tsx"
-          props={props}
-          width={WIDTH}
-          height={LINES}
-        />
-      </Box>
-    )
   })
 }
