@@ -1,15 +1,19 @@
 import type { ClientSurface } from 'claude-code'
 
+import { clock } from './timing'
+
 type Props = {
   endedAt: number
   sentAt: number | null
   goalMs: number
 }
-type State = { stop?: () => void }
+type State = { stop?: () => void; pace: number }
 
 // One line of braille, 2 by 4 dots to a character. One line only: terminals
 // leave a gap between lines that would cut the drawing in two.
 const COLUMNS = 5
+const LABEL = 8
+export const WIDTH = LABEL + 1 + COLUMNS
 const FRAME_MS = 50
 const DOTS_PER_SECOND = 15
 const STREAK = 11
@@ -45,7 +49,10 @@ function draw(head: number, length: number): string {
     .join('')
 }
 
-/** Runs while the answer is read, closes when there was time, wipes on reply. */
+/**
+ * Runs while the answer is read, closes when there was time, wipes on reply.
+ * The counter beside it stops at the reply time.
+ */
 export default function Infinity(props: Props, surface: ClientSurface<State>) {
   const { Box, Text } = surface.elements
   const { endedAt, sentAt, goalMs } = props
@@ -57,15 +64,18 @@ export default function Infinity(props: Props, surface: ClientSurface<State>) {
   const isMoving =
     sentAt === null ? readFor < goalMs + CLOSE_MS : since < WIPE_MS
 
-  const stop = surface.state?.stop
-  if (isMoving && stop === undefined) {
-    const end = surface.every(isStill ? 1000 : FRAME_MS, () => {
-      if (surface.isWindowFocused) surface.setState({ stop: end })
-    })
-    surface.setState({ stop: end })
-  } else if (!isMoving && stop !== undefined) {
-    stop()
-    surface.setState({})
+  // Smooth while the loop moves, then once a second for the counter.
+  const pace = isMoving && !isStill ? FRAME_MS : sentAt === null ? 1000 : 0
+  const { stop, pace: running = 0 } = surface.state ?? {}
+  if (pace !== running) {
+    stop?.()
+    if (pace === 0) surface.setState({ pace })
+    else {
+      const end = surface.every(pace, () => {
+        if (surface.isWindowFocused) surface.setState({ stop: end, pace })
+      })
+      surface.setState({ stop: end, pace })
+    }
   }
 
   const closed = clamp((readFor - goalMs) / CLOSE_MS)
@@ -75,8 +85,23 @@ export default function Infinity(props: Props, surface: ClientSurface<State>) {
   const moved = Math.min(readFor, goalMs + CLOSE_MS) + Math.min(since, WIPE_MS)
   const head = isStill ? 0 : Math.floor((moved / 1000) * DOTS_PER_SECOND)
 
-  // Once wiped it takes no line at all.
-  if (wiped === 1) return <Box />
+  const time = clock(readFor).padStart(LABEL)
+  const used = LABEL - time.trim().length
+  // Conversation text always wins: where the two would meet, draw nothing.
+  const isBlocked = surface.beneath.some(
+    b =>
+      b.kind === 'conversation' &&
+      b.y < 1 &&
+      b.y + b.rows > 0 &&
+      b.x < WIDTH &&
+      b.x + b.columns > used,
+  )
+  if (isBlocked) return <Text> </Text>
 
-  return <Text>{draw(head, length)}</Text>
+  return (
+    <Box>
+      <Text dimColor>{time} </Text>
+      <Text>{draw(head, length)}</Text>
+    </Box>
+  )
 }

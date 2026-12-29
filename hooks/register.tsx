@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Last } from '../types'
+import { WIDTH } from './infinity'
 import { countWords, note, readingMs, RULES } from './timing'
 
 const last = atom({ plugin: 'timesense', key: 'last' } as const, null)
@@ -85,13 +86,12 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Under the answer, where the engine's own spinner sits while Claude works.
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+  // Floats at the right, just above the prompt: no line or width of its own.
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     const one = await read($, last)
     const hasClient = e.surface === 'terminal' || e.surface === 'desktop'
-    const isQuiet =
-      e.props.hasSurvey || e.props.view.agentId !== undefined || !hasClient
-    if (one === null || one.isAborted || isQuiet) return next(e)
+    const isRoomy = e.props.floatRows >= 1 && e.props.floatColumns >= WIDTH
+    if (one === null || one.isAborted || !hasClient || !isRoomy) return next(e)
 
     const { Box, Client } = $.ui.resolve(e)
     const props = {
@@ -101,8 +101,14 @@ export const register: Register = on => {
     }
 
     return (
-      <Box paddingLeft={2}>
-        <Client key="loop" module="./infinity.tsx" props={props} />
+      <Box position="absolute" anchor="above" right={1}>
+        <Client
+          key="loop"
+          module="./infinity.tsx"
+          props={props}
+          width={WIDTH}
+          height={1}
+        />
       </Box>
     )
   })

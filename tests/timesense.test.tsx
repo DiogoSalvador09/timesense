@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { duration, note } from '../hooks/timing'
+import { clock, duration, note } from '../hooks/timing'
 
 
 const answer = 'word '.repeat(450)
@@ -8,6 +8,9 @@ const done = {
 } as const
 
 test('durations and notes', () => {
+  expect(clock(7900)).toBe('0:07')
+  expect(clock(750_000)).toBe('12:30')
+  expect(clock(11_112_000)).toBe('3:05:12')
   expect(duration(6000)).toBe('6s')
   expect(duration(250_000)).toBe('4m 10s')
   expect(duration(11_100_000)).toBe('3h 5m')
@@ -48,28 +51,44 @@ test('time on screen is given only when believable', () => {
   expect(note(26_000, { ...last, shownAt: 19_900 }, false)).toContain('answer finished.')
 })
 
+const flat = (node: any): string =>
+  typeof node === 'string' ? node : [node.children ?? []].flat(9).map(flat).join('')
+const mountLoop = ($: any) =>
+  $.ui.mount({
+    plugin: 'timesense', component: 'BesidePrompt', surface: 'terminal',
+    props: { maxColumns: 20, floatRows: 9, floatColumns: 90, isWorking: false, view: {} },
+  })
+
 test('the loop runs, closes when there was time, and clears on reply', async ($, on) => {
   const at = Date.now()
   let value: object = {}
   on('state.get', () => ({ value: { value, version: 1 } }) as any)
   const look = async (ago: number, sentAt: number | null, more = {}) => {
     value = { endedAt: at - ago, words: 450, isAborted: false, sentAt, ...more }
-    const ui = await ($.ui.mount as any)({
-      plugin: 'timesense', component: 'AbovePrompt', surface: 'terminal',
-      props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 9,
-        bodyColumns: 90, scroll: { offset: 0, bodyRows: 8 }, view: {} },
-    })
+    const ui = await mountLoop($)
     if ((await ui.find({ type: 'Client' })) === undefined) return 'none'
-    const drawn: any = await ui.drawn({ in: 'loop' })
+    const drawn = flat(await ui.drawn({ in: 'loop' }))
     await ui.advance(3000)
     await ui.unmount()
-    return [drawn.children ?? []].flat(3).join('')
+    return drawn
   }
-  const closed = await look(999_000, null)
-  expect(closed).toBe('⢎⣉⠶⣉⡱')
+  expect(await look(150_000, null)).toBe('    2:30 ⢎⣉⠶⣉⡱')
   const running = await look(20_000, null)
-  expect(running.length).toBe(5)
-  expect(running === closed).toBe(false)
-  expect(await look(300_000, at - 5000)).toBe('')
+  expect(running).toContain('0:20 ')
+  expect(running.length).toBe(14)
+  expect(running.includes('⢎⣉⠶⣉⡱')).toBe(false)
+  expect(await look(65_000, at - 5000)).toBe('    1:00      ')
   expect(await look(5000, null, { isAborted: true })).toBe('none')
+})
+
+test('text beneath is never covered', async ($, on) => {
+  const value = { endedAt: Date.now() - 150_000, words: 450, isAborted: false, sentAt: null }
+  on('state.get', () => ({ value: { value, version: 1 } }) as any)
+  const ui = await mountLoop($)
+  await ui.resize({ columns: 14, rows: 1, in: 'loop' })
+  await ui.setBeneath(
+    [{ x: 0, y: 0, columns: 6, rows: 1, kind: 'conversation' }], { in: 'loop' })
+  await ui.advance(100)
+  expect(flat(await ui.drawn({ in: 'loop' }))).toBe(' ')
+  await ui.unmount()
 })
